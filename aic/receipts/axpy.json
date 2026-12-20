@@ -1,0 +1,625 @@
+[
+  {
+    "problem": "axpy",
+    "name": "float 三维乘加",
+    "why": "访存受限：算力再快也要等内存。这里的收益来自对齐与不重叠声明，不是来自算术。",
+    "unit": "GFLOP/s",
+    "n": 1048576,
+    "reps": 40,
+    "tol": 1e-05,
+    "baseline": {
+      "label": "baseline -O0",
+      "ms": 2.99007,
+      "gflops": 1.05
+    },
+    "best": {
+      "label": "ai:restrict + 4x unroll（不做对齐假设）",
+      "ms": 0.00577,
+      "gflops": 545.19,
+      "flags": [
+        "-O3"
+      ],
+      "rule": "restrict + 4x unroll（不做对齐假设）",
+      "why": "只加 restrict 让编译器自由做 SIMD/重排，去掉对齐假设避免调用方缓冲区未对齐时崩溃，收益略低但对任意输入都安全。",
+      "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = x;\n    const float *restrict yr = y;\n    float *restrict res = out;\n    int i = 0;\n    for (; i + 4 <= n; i += 4) {\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n        res[i + 0] = alpha * x0 + y0;\n        res[i + 1] = alpha * x1 + y1;\n        res[i + 2] = alpha * x2 + y2;\n        res[i + 3] = alpha * x3 + y3;\n    }\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\n}\n"
+    },
+    "speedup": 518.21,
+    "source_changed": true,
+    "searched": {
+      "stages": 6,
+      "beam": 2,
+      "max_rules": 3,
+      "evaluations": 30,
+      "toolchains": [
+        "gcc",
+        "wsl-gcc13.3.0"
+      ],
+      "cross": {
+        "wsl:naive": 0.307677,
+        "wsl:naive-O3n": 0.025062,
+        "wsl:winner": 0.016498
+      }
+    },
+    "attempts": [
+      {
+        "label": "baseline -O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": null,
+        "why": null,
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 1.51,
+        "ok": true,
+        "ms": 2.99007,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 1.05
+      },
+      {
+        "label": "flags:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 1.6,
+        "ok": true,
+        "ms": 3.119975,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 1.01
+      },
+      {
+        "label": "flags:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 1.62,
+        "ok": true,
+        "ms": 0.282378,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 11.14
+      },
+      {
+        "label": "flags:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 1.54,
+        "ok": true,
+        "ms": 0.013665,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 230.2
+      },
+      {
+        "label": "flags:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 1.6,
+        "ok": true,
+        "ms": 0.018703,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 168.19
+      },
+      {
+        "label": "rules:acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n"
+      },
+      {
+        "label": "rules:tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n"
+      },
+      {
+        "label": "rules:restrict",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "restrict",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "7e9c765e2118",
+        "compile_s": 1.69,
+        "ok": true,
+        "ms": 0.015147,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 207.68,
+        "chain": [
+          "restrict"
+        ]
+      },
+      {
+        "label": "rules:unroll-4",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "unroll-4",
+        "why": "手写四路展开加尾循环，给编译器一个它自己不总是做的机会",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "bba1d8dfdf6e",
+        "compile_s": 1.83,
+        "ok": true,
+        "ms": 0.011953,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 263.17,
+        "chain": [
+          "unroll-4"
+        ]
+      },
+      {
+        "label": "rules:unroll-4+acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n"
+      },
+      {
+        "label": "rules:unroll-4+tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n"
+      },
+      {
+        "label": "rules:restrict+acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n"
+      },
+      {
+        "label": "rules:restrict+tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n"
+      },
+      {
+        "label": "rules:unroll-4+restrict",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "unroll-4+restrict",
+        "why": "手写四路展开加尾循环，给编译器一个它自己不总是做的机会；指针声明互不重叠（restrict），编译器才敢重排和向量化",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "d80da3cd00c5",
+        "compile_s": 1.58,
+        "ok": true,
+        "ms": 0.015445,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 203.67,
+        "chain": [
+          "unroll-4",
+          "restrict"
+        ]
+      },
+      {
+        "label": "rules:restrict+unroll-4",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+unroll-4",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化；手写四路展开加尾循环，给编译器一个它自己不总是做的机会",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "d80da3cd00c5",
+        "compile_s": 1.71,
+        "ok": true,
+        "ms": 0.007595,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 414.18,
+        "chain": [
+          "restrict",
+          "unroll-4"
+        ]
+      },
+      {
+        "label": "rules:restrict+unroll-4+acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n"
+      },
+      {
+        "label": "rules:restrict+unroll-4+tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n"
+      },
+      {
+        "label": "rules:unroll-4+restrict+acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n"
+      },
+      {
+        "label": "rules:unroll-4+restrict+tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n"
+      },
+      {
+        "label": "retune:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+unroll-4",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "d80da3cd00c5",
+        "compile_s": 1.46,
+        "ok": true,
+        "ms": 2.326912,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 1.35
+      },
+      {
+        "label": "retune:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+unroll-4",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "d80da3cd00c5",
+        "compile_s": 1.48,
+        "ok": true,
+        "ms": 0.21336,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 14.74
+      },
+      {
+        "label": "retune:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+unroll-4",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "d80da3cd00c5",
+        "compile_s": 1.55,
+        "ok": true,
+        "ms": 0.005837,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 538.93
+      },
+      {
+        "label": "retune:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+unroll-4",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "sha1": "d80da3cd00c5",
+        "compile_s": 1.59,
+        "ok": true,
+        "ms": 0.007755,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 405.64
+      },
+      {
+        "label": "pgo",
+        "flags": [
+          "-O3",
+          "-fprofile-use"
+        ],
+        "rule": "pgo",
+        "why": "先插桩跑一遍真实输入，再按 profile 重编译",
+        "source": "void kernel(const float *restrict x, const float *restrict y, float *out, int n) {\n    float alpha = 2.0f;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            out[i+0] = alpha * x[i+0] + y[i+0];\n            out[i+1] = alpha * x[i+1] + y[i+1];\n            out[i+2] = alpha * x[i+2] + y[i+2];\n            out[i+3] = alpha * x[i+3] + y[i+3];\n        }\n        for (; i < n; i++) out[i] = alpha * x[i] + y[i];\n    }\n}\n",
+        "ok": true,
+        "ms": 0.016152,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "stage": null,
+        "gflops": 194.76
+      },
+      {
+        "label": "ai:restrict + assume_aligned(32) + 4x unrol",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "restrict + assume_aligned(32) + 4x unrol",
+        "why": "消除指针别名与对齐不确定性，让编译器生成对齐的 SIMD 载入/存储，并用 4 路展开隐藏访存延迟；这是三条路径中风险最低、预期收益最高的一条。",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = (const float *)__builtin_assume_aligned(x, 32);\n    const float *restrict yr = (const float *)__builtin_assume_aligned(y, 32);\n    float *restrict res = (float *)__builtin_assume_aligned(out, 32);\n    int i = 0;\n    for (; i + 4 <= n; i += 4) {\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n        res[i + 0] = alpha * x0 + y0;\n        res[i + 1] = alpha * x1 + y1;\n        res[i + 2] = alpha * x2 + y2;\n        res[i + 3] = alpha * x3 + y3;\n    }\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\n}\n",
+        "sha1": "984d2ddd01bd",
+        "compile_s": 1.71,
+        "ok": true,
+        "ms": 0.015465,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 203.41,
+        "by_model": "DeepSeek-V4.1-Flash"
+      },
+      {
+        "label": "ai:restrict + assume_aligned(64) + 8x unrol",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "restrict + assume_aligned(64) + 8x unrol",
+        "why": "64 字节对齐配合 8 路展开填满 CPU 的载入/存储端口，外层次分块让工作集保持在 L1/L2 内，可在中等规模 n 上进一步减少预取失效。",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = (const float *)__builtin_assume_aligned(x, 64);\n    const float *restrict yr = (const float *)__builtin_assume_aligned(y, 64);\n    float *restrict res = (float *)__builtin_assume_aligned(out, 64);\n    const int block = 512;\n    int base = 0;\n    while (base < n) {\n        int end = base + block;\n        if (end > n) end = n;\n        int i = base;\n        for (; i + 8 <= end; i += 8) {\n            float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n            float x4 = xr[i + 4], x5 = xr[i + 5], x6 = xr[i + 6], x7 = xr[i + 7];\n            float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n            float y4 = yr[i + 4], y5 = yr[i + 5], y6 = yr[i + 6], y7 = yr[i + 7];\n            res[i + 0] = alpha * x0 + y0;\n            res[i + 1] = alpha * x1 + y1;\n            res[i + 2] = alpha * x2 + y2;\n            res[i + 3] = alpha * x3 + y3;\n            res[i + 4] = alpha * x4 + y4;\n            res[i + 5] = alpha * x5 + y5;\n            res[i + 6] = alpha * x6 + y6;\n            res[i + 7] = alpha * x7 + y7;\n        }\n        for (; i < end; i++) res[i] = alpha * xr[i] + yr[i];\n        base = end;\n    }\n}\n",
+        "sha1": "66aba8cef5f8",
+        "compile_s": 1.79,
+        "ok": true,
+        "ms": 0.21148,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 14.87,
+        "by_model": "DeepSeek-V4.1-Flash"
+      },
+      {
+        "label": "ai:restrict + 4x unroll（不做对齐假设）",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "restrict + 4x unroll（不做对齐假设）",
+        "why": "只加 restrict 让编译器自由做 SIMD/重排，去掉对齐假设避免调用方缓冲区未对齐时崩溃，收益略低但对任意输入都安全。",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = x;\n    const float *restrict yr = y;\n    float *restrict res = out;\n    int i = 0;\n    for (; i + 4 <= n; i += 4) {\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n        res[i + 0] = alpha * x0 + y0;\n        res[i + 1] = alpha * x1 + y1;\n        res[i + 2] = alpha * x2 + y2;\n        res[i + 3] = alpha * x3 + y3;\n    }\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\n}\n",
+        "sha1": "08cd3fcc29a4",
+        "compile_s": 1.48,
+        "ok": true,
+        "ms": 0.00577,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 545.19,
+        "by_model": "DeepSeek-V4.1-Flash"
+      },
+      {
+        "label": "wsl:naive",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 0.73,
+        "ok": true,
+        "ms": 0.307677,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 10.22
+      },
+      {
+        "label": "wsl:naive-O3n",
+        "flags": [
+          "-O3",
+          "-march=native"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    float alpha = 2.0f;\n    for (int i = 0; i < n; i++) out[i] = alpha * x[i] + y[i];\n}\n",
+        "sha1": "21b1a57d1149",
+        "compile_s": 0.72,
+        "ok": true,
+        "ms": 0.025062,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 125.52
+      },
+      {
+        "label": "wsl:winner",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = x;\n    const float *restrict yr = y;\n    float *restrict res = out;\n    int i = 0;\n    for (; i + 4 <= n; i += 4) {\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n        res[i + 0] = alpha * x0 + y0;\n        res[i + 1] = alpha * x1 + y1;\n        res[i + 2] = alpha * x2 + y2;\n        res[i + 3] = alpha * x3 + y3;\n    }\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\n}\n",
+        "sha1": "08cd3fcc29a4",
+        "compile_s": 0.71,
+        "ok": true,
+        "ms": 0.016498,
+        "verify": "最大相对差 1.022e-08（容差 1e-05）",
+        "out": [
+          "0 0",
+          "349525 1.31900001",
+          "1048575 1.95700002"
+        ],
+        "gflops": 190.67
+      }
+    ],
+    "ai": {
+      "ok": true,
+      "model": "DeepSeek-V4.1-Flash",
+      "candidates": [
+        {
+          "rule": "restrict + assume_aligned(32) + 4x unrol",
+          "why": "消除指针别名与对齐不确定性，让编译器生成对齐的 SIMD 载入/存储，并用 4 路展开隐藏访存延迟；这是三条路径中风险最低、预期收益最高的一条。",
+          "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = (const float *)__builtin_assume_aligned(x, 32);\n    const float *restrict yr = (const float *)__builtin_assume_aligned(y, 32);\n    float *restrict res = (float *)__builtin_assume_aligned(out, 32);\n    int i = 0;\n    for (; i + 4 <= n; i += 4) {\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n        res[i + 0] = alpha * x0 + y0;\n        res[i + 1] = alpha * x1 + y1;\n        res[i + 2] = alpha * x2 + y2;\n        res[i + 3] = alpha * x3 + y3;\n    }\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\n}\n"
+        },
+        {
+          "rule": "restrict + assume_aligned(64) + 8x unrol",
+          "why": "64 字节对齐配合 8 路展开填满 CPU 的载入/存储端口，外层次分块让工作集保持在 L1/L2 内，可在中等规模 n 上进一步减少预取失效。",
+          "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = (const float *)__builtin_assume_aligned(x, 64);\n    const float *restrict yr = (const float *)__builtin_assume_aligned(y, 64);\n    float *restrict res = (float *)__builtin_assume_aligned(out, 64);\n    const int block = 512;\n    int base = 0;\n    while (base < n) {\n        int end = base + block;\n        if (end > n) end = n;\n        int i = base;\n        for (; i + 8 <= end; i += 8) {\n            float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n            float x4 = xr[i + 4], x5 = xr[i + 5], x6 = xr[i + 6], x7 = xr[i + 7];\n            float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n            float y4 = yr[i + 4], y5 = yr[i + 5], y6 = yr[i + 6], y7 = yr[i + 7];\n            res[i + 0] = alpha * x0 + y0;\n            res[i + 1] = alpha * x1 + y1;\n            res[i + 2] = alpha * x2 + y2;\n            res[i + 3] = alpha * x3 + y3;\n            res[i + 4] = alpha * x4 + y4;\n            res[i + 5] = alpha * x5 + y5;\n            res[i + 6] = alpha * x6 + y6;\n            res[i + 7] = alpha * x7 + y7;\n        }\n        for (; i < end; i++) res[i] = alpha * xr[i] + yr[i];\n        base = end;\n    }\n}\n"
+        },
+        {
+          "rule": "restrict + 4x unroll（不做对齐假设）",
+          "why": "只加 restrict 让编译器自由做 SIMD/重排，去掉对齐假设避免调用方缓冲区未对齐时崩溃，收益略低但对任意输入都安全。",
+          "source": "void kernel(const float *x, const float *y, float *out, int n) {\n    const float alpha = 2.0f;\n    const float *restrict xr = x;\n    const float *restrict yr = y;\n    float *restrict res = out;\n    int i = 0;\n    for (; i + 4 <= n; i += 4) {\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\n        res[i + 0] = alpha * x0 + y0;\n        res[i + 1] = alpha * x1 + y1;\n        res[i + 2] = alpha * x2 + y2;\n        res[i + 3] = alpha * x3 + y3;\n    }\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\n}\n"
+        }
+      ],
+      "seconds": 13.5,
+      "empty_reply": false,
+      "raw": "[{\"rule\":\"restrict + assume_aligned(32) + 4x unroll\",\"why\":\"消除指针别名与对齐不确定性，让编译器生成对齐的 SIMD 载入/存储，并用 4 路展开隐藏访存延迟；这是三条路径中风险最低、预期收益最高的一条。\",\"source\":\"void kernel(const float *x, const float *y, float *out, int n) {\\n    const float alpha = 2.0f;\\n    const float *restrict xr = (const float *)__builtin_assume_aligned(x, 32);\\n    const float *restrict yr = (const float *)__builtin_assume_aligned(y, 32);\\n    float *restrict res = (float *)__builtin_assume_aligned(out, 32);\\n    int i = 0;\\n    for (; i + 4 <= n; i += 4) {\\n        float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\\n        float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\\n        res[i + 0] = alpha * x0 + y0;\\n        res[i + 1] = alpha * x1 + y1;\\n        res[i + 2] = alpha * x2 + y2;\\n        res[i + 3] = alpha * x3 + y3;\\n    }\\n    for (; i < n; i++) res[i] = alpha * xr[i] + yr[i];\\n}\\n\"},{\"rule\":\"restrict + assume_aligned(64) + 8x unroll + 分块\",\"why\":\"64 字节对齐配合 8 路展开填满 CPU 的载入/存储端口，外层次分块让工作集保持在 L1/L2 内，可在中等规模 n 上进一步减少预取失效。\",\"source\":\"void kernel(const float *x, const float *y, float *out, int n) {\\n    const float alpha = 2.0f;\\n    const float *restrict xr = (const float *)__builtin_assume_aligned(x, 64);\\n    const float *restrict yr = (const float *)__builtin_assume_aligned(y, 64);\\n    float *restrict res = (float *)__builtin_assume_aligned(out, 64);\\n    const int block = 512;\\n    int base = 0;\\n    while (base < n) {\\n        int end = base + block;\\n        if (end > n) end = n;\\n        int i = base;\\n        for (; i + 8 <= end; i += 8) {\\n            float x0 = xr[i + 0], x1 = xr[i + 1], x2 = xr[i + 2], x3 = xr[i + 3];\\n            float x4 = xr[i + 4], x5 = xr[i + 5], x6 = xr[i + 6], x7 = xr[i + 7];\\n            float y0 = yr[i + 0], y1 = yr[i + 1], y2 = yr[i + 2], y3 = yr[i + 3];\\n            float y4 = yr[i + 4], y5 = yr[i + 5], y6 = yr[i + 6], y7 = yr[i + 7];\\n            res[i + 0] = alpha * x0 + y0;\\n            res[i + 1] = alpha * x1 + y1;\\n   "
+    },
+    "seconds": 50.9,
+    "gcc": "gcc"
+  }
+]

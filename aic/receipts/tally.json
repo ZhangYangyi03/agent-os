@@ -1,0 +1,317 @@
+[
+  {
+    "problem": "tally",
+    "name": "整数平方求和",
+    "why": "整数内点积，自动向量化能不能开，全看这条循环的信息够不够。",
+    "unit": "GFLOP/s",
+    "n": 1048576,
+    "reps": 60,
+    "tol": 0,
+    "baseline": {
+      "label": "baseline -O0",
+      "ms": 2.487448,
+      "gflops": 0.84
+    },
+    "best": {
+      "label": "pgo",
+      "ms": 0.219478,
+      "gflops": 9.56,
+      "flags": [
+        "-O3",
+        "-fprofile-use"
+      ],
+      "rule": "pgo",
+      "why": "先插桩跑一遍真实输入，再按 profile 重编译",
+      "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n"
+    },
+    "speedup": 11.33,
+    "source_changed": false,
+    "searched": {
+      "stages": 6,
+      "beam": 2,
+      "max_rules": 3,
+      "evaluations": 16,
+      "toolchains": [
+        "gcc",
+        "wsl-gcc13.3.0"
+      ],
+      "cross": {
+        "wsl:naive": 0.220684,
+        "wsl:naive-O3n": 0.333014,
+        "wsl:winner": 0.222941
+      }
+    },
+    "attempts": [
+      {
+        "label": "baseline -O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": null,
+        "why": null,
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 1.67,
+        "ok": true,
+        "ms": 2.487448,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 0.84
+      },
+      {
+        "label": "flags:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 1.56,
+        "ok": true,
+        "ms": 2.329015,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 0.9
+      },
+      {
+        "label": "flags:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 1.65,
+        "ok": true,
+        "ms": 0.241998,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 8.67
+      },
+      {
+        "label": "flags:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 1.8,
+        "ok": true,
+        "ms": 0.223172,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 9.4
+      },
+      {
+        "label": "flags:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 1.67,
+        "ok": true,
+        "ms": 0.346732,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 6.05
+      },
+      {
+        "label": "rules:restrict",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "restrict",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:unroll-4",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "unroll-4",
+        "why": "手写四路展开加尾循环，给编译器一个它自己不总是做的机会",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s += (unsigned long long)in[i+0] * in[i+0];\n            s += (unsigned long long)in[i+1] * in[i+1];\n            s += (unsigned long long)in[i+2] * in[i+2];\n            s += (unsigned long long)in[i+3] * in[i+3];\n        }\n        for (; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "81ea05dd6107",
+        "compile_s": 1.6,
+        "ok": true,
+        "ms": 0.230887,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 9.08,
+        "chain": [
+          "unroll-4"
+        ]
+      },
+      {
+        "label": "rules:unroll-4+restrict",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "restrict",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s += (unsigned long long)in[i+0] * in[i+0];\n            s += (unsigned long long)in[i+1] * in[i+1];\n            s += (unsigned long long)in[i+2] * in[i+2];\n            s += (unsigned long long)in[i+3] * in[i+3];\n        }\n        for (; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:unroll-4+acc-split",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s += (unsigned long long)in[i+0] * in[i+0];\n            s += (unsigned long long)in[i+1] * in[i+1];\n            s += (unsigned long long)in[i+2] * in[i+2];\n            s += (unsigned long long)in[i+3] * in[i+3];\n        }\n        for (; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:unroll-4+tile",
+        "flags": [
+          "-O3"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s += (unsigned long long)in[i+0] * in[i+0];\n            s += (unsigned long long)in[i+1] * in[i+1];\n            s += (unsigned long long)in[i+2] * in[i+2];\n            s += (unsigned long long)in[i+3] * in[i+3];\n        }\n        for (; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "pgo",
+        "flags": [
+          "-O3",
+          "-fprofile-use"
+        ],
+        "rule": "pgo",
+        "why": "先插桩跑一遍真实输入，再按 profile 重编译",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "ok": true,
+        "ms": 0.219478,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "stage": null,
+        "gflops": 9.56
+      },
+      {
+        "label": "wsl:naive",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 0.81,
+        "ok": true,
+        "ms": 0.220684,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 9.5
+      },
+      {
+        "label": "wsl:naive-O3n",
+        "flags": [
+          "-O3",
+          "-march=native"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 0.79,
+        "ok": true,
+        "ms": 0.333014,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 6.3
+      },
+      {
+        "label": "wsl:winner",
+        "flags": [
+          "-O3",
+          "-fprofile-use"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const unsigned char *in, unsigned long long *out, int n) {\n    unsigned long long s = 0;\n    for (int i = 0; i < n; i++) s += (unsigned long long)in[i] * in[i];\n    out[0] = s;\n}\n",
+        "sha1": "ddb8d903e534",
+        "compile_s": 0.8,
+        "ok": true,
+        "ms": 0.222941,
+        "verify": "整数精确比较：一致",
+        "out": [
+          "21888973733"
+        ],
+        "gflops": 9.41
+      }
+    ],
+    "ai": {
+      "skipped": true,
+      "why": "未启用",
+      "candidates": []
+    },
+    "seconds": 23.6,
+    "gcc": "gcc"
+  }
+]

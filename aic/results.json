@@ -1,0 +1,83 @@
+[
+  {
+    "id": "dot",
+    "name": "双精度点积",
+    "base": 0.0202,
+    "best": 0.0004,
+    "x": 48.0,
+    "lbl": "pgo",
+    "flags": "-O3 -march=native -funroll-loops -fno-math-errno -fprofile-use",
+    "evals": 30,
+    "secs": 50.7,
+    "cross": {
+      "wsl:naive": 0.005066,
+      "wsl:naive-O3n": 0.004965,
+      "wsl:winner": 0.001206
+    },
+    "ai": []
+  },
+  {
+    "id": "axpy",
+    "name": "float 三维乘加",
+    "base": 2.9901,
+    "best": 0.0058,
+    "x": 518.2,
+    "lbl": "ai:restrict + 4x unroll（不做对齐假设）",
+    "flags": "-O3",
+    "evals": 30,
+    "secs": 50.9,
+    "cross": {
+      "wsl:naive": 0.307677,
+      "wsl:naive-O3n": 0.025062,
+      "wsl:winner": 0.016498
+    },
+    "ai": [
+      [
+        "ai:restrict + assume_aligned(32) + 4x unrol",
+        0.0155
+      ],
+      [
+        "ai:restrict + assume_aligned(64) + 8x unrol",
+        0.2115
+      ],
+      [
+        "ai:restrict + 4x unroll（不做对齐假设）",
+        0.0058
+      ]
+    ]
+  },
+  {
+    "id": "tally",
+    "name": "整数平方求和",
+    "base": 2.4874,
+    "best": 0.2195,
+    "x": 11.3,
+    "lbl": "pgo",
+    "flags": "-O3 -fprofile-use",
+    "evals": 16,
+    "secs": 23.6,
+    "cross": {
+      "wsl:naive": 0.220684,
+      "wsl:naive-O3n": 0.333014,
+      "wsl:winner": 0.222941
+    },
+    "ai": []
+  },
+  {
+    "id": "transpose",
+    "name": "1024 方阵转置",
+    "base": 6.1762,
+    "best": 0.838,
+    "x": 7.4,
+    "lbl": "retune:O3",
+    "flags": "-O3",
+    "evals": 27,
+    "secs": 33.1,
+    "cross": {
+      "wsl:naive": 12.179232,
+      "wsl:naive-O3n": 12.853813,
+      "wsl:winner": 1.820583
+    },
+    "ai": []
+  }
+]

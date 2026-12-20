@@ -102,3 +102,13 @@ jobs:
         run: |
           python -c "import sqlite3;c=sqlite3.connect('t.db');c.execute('create table a(x)');c.execute('create table b(y)');c.commit()"
           python -c "import sys;sys.path.insert(0,'.');from demo import reg;print(reg.call('db.tables',path='t.db'))"
+      - name: aic -- the three gates are live, not decorative
+        working-directory: aic
+        run: |
+          python -c "import corpus,rules,kbench;print('modules import; compilers:', kbench.compilers())"
+          python check.py
+      - name: aic -- one kernel optimises and keeps every receipt
+        working-directory: aic
+        run: |
+          python run.py --problem dot --json dot.json
+          python -c "import json;d=json.load(open('dot.json',encoding='utf-8'))[0];assert d['baseline']['ms']>0;assert d['best']['ms']>0;assert d['speedup']>=1.0,d['speedup'];assert all('stage' in a or a.get('ok') for a in d['attempts']);failed=[a for a in d['attempts'] if not a.get('ok')];print('x%.1f'%d['speedup'],'| attempts',len(d['attempts']),'| failed',len(failed));assert all('error' in a for a in failed)"

@@ -18,18 +18,43 @@
 | L7 | 网络 API | 服务方 | 可调 | 官方 OpenAPI / HTTP | 已测：当场只有 1/33 个监听真回了契约（18001 /health）；另有 2 个 200 但 body 是 HTML/XML，被单列成"答了但不是契约" |
 | L8 | 云端数据 | 服务方 | 只能通过 L6/L7 | API | 不能越权；只拿被授权的数据 |
 
-## 一个仓库，不是三个
+## 一个仓库，不是四个
 
 L2 的实现在 kernel/（原 kernel-lab），L5/L6/L7 的实现在 anyapp/（原 agent-anyapp），
 两处都是 2026-10-20 逐字节搬进来的，出处写在各自的 SOURCE.txt，原仓库保留不动作为历史。
+第三段实现是 aic/（AI 优化编译器，2026-11-23 加进来）——它补的是这张表上原先空着的一层：
+L5.5，程序能不能改进自己的输出，以及凭什么相信它改进了。
 
-理由：agent-os 主张一张层表，另外两个仓库是这张表里的两段实现，分开就变成
-"论点和它的证据各在一个仓库里"。现在两次命令就把这张表跑完：
+理由：agent-os 主张一张层表，另外三个仓库是这张表里的三段实现，分开就变成
+"论点和它的证据各在一个仓库里"。现在三条命令就把这张表跑完：
 
     python layers.py                        # L0..L8 逐层探测，这台机器的真实状态
     cd anyapp    && python census.py         # 全机应用普查：每条通道各收得住几个应用
     cd anyapp    && python demo.py           # 三条通道收敛成同一个 {name,args,returns,channel}
     cd kernel/control && python l0ctl.py     # L3/L4 的控制面：枚举、查询、打开、被拒的 Win32 码
+    cd aic      && python run.py --all       # 编译、对答案、计时，四个内核六条搜索轴
+
+## L5.5 aic：自己改自己，但每一次都拿测量说话
+
+aic 是一个能用的优化编译器：它改源码、挑编译选项、按 profile 重编译、换工具链，
+必要时问模型要候选——然后对每个候选做同一件事：编译、跟 Python 参考实现比数、计时。
+不许声称变快，只许当场变快。本机实测（gcc 14.2 / Win11 / AMD64）：
+
+    kernel       naive -O0      最快         倍速    胜出方式
+    dot          0.0202 ms      0.0004 ms    48.0x   PGO 压在被拆成四累加器的改写上
+    axpy         2.9901 ms      0.0058 ms   518.2x   模型给的 restrict + 4x unroll
+    tally        2.4874 ms      0.2195 ms    11.3x   PGO
+    transpose    6.1762 ms      0.8380 ms     7.4x   分块 + 4x4 寄存器块，再用 -O3 重测
+
+换编译器这件事也做成了可测的一条轴，不是一句话：本机有 gcc 14.2（x86-64）、
+gcc 14.2（i686）、WSL Ubuntu 的 gcc 13.3（ELF/glibc）三套，MSVC / clang / CUDA
+都没有——写清楚没有，比"理论上可以"有用。同一份源码同一个 -O2：
+dot 0.0052 / 0.0105 / 0.0051 ms，axpy 0.2843 / 0.2065 / 0.3344 ms。
+gcc32 在点积上慢一倍，在 axpy 上反而最快；WSL 那套在 -O3 上把 axpy 做到 0.0217 ms，
+比 Windows 这边的 gcc 14 更快。所以"换编译器能更快吗"没有统一答案，只有一张表。
+
+细节、取舍、被故意喂进去的错误、以及和上游工作（STOKE / Ansor / AlphaDev / MLGO /
+PGO-BOLT / e-graph）各自取了哪一半，都在 `aic/README.md` 里。
 
 ## 迁移到别的机器：git clone 就能跑，但只有 Windows 那半边是真跑
 

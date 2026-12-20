@@ -1,0 +1,605 @@
+[
+  {
+    "problem": "dot",
+    "name": "双精度点积",
+    "why": "一个累加器 = 一条依赖链。这是最容易被改好、也最容易被改坏的内核。",
+    "unit": "GFLOP/s",
+    "n": 4096,
+    "reps": 400,
+    "tol": 1e-09,
+    "baseline": {
+      "label": "baseline -O0",
+      "ms": 0.02021,
+      "gflops": 0.41
+    },
+    "best": {
+      "label": "pgo",
+      "ms": 0.000421,
+      "gflops": 19.46,
+      "flags": [
+        "-O3",
+        "-march=native",
+        "-funroll-loops",
+        "-fno-math-errno",
+        "-fprofile-use"
+      ],
+      "rule": "pgo",
+      "why": "先插桩跑一遍真实输入，再按 profile 重编译",
+      "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+    },
+    "speedup": 48.0,
+    "source_changed": true,
+    "searched": {
+      "stages": 6,
+      "beam": 2,
+      "max_rules": 3,
+      "evaluations": 30,
+      "toolchains": [
+        "gcc",
+        "wsl-gcc13.3.0"
+      ],
+      "cross": {
+        "wsl:naive": 0.005066,
+        "wsl:naive-O3n": 0.004965,
+        "wsl:winner": 0.001206
+      }
+    },
+    "attempts": [
+      {
+        "label": "baseline -O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": null,
+        "why": null,
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 1.45,
+        "ok": true,
+        "ms": 0.02021,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 0.41
+      },
+      {
+        "label": "flags:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 1.59,
+        "ok": true,
+        "ms": 0.02059,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 0.4
+      },
+      {
+        "label": "flags:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 1.7,
+        "ok": true,
+        "ms": 0.004962,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.65
+      },
+      {
+        "label": "flags:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 1.54,
+        "ok": true,
+        "ms": 0.005096,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.61
+      },
+      {
+        "label": "flags:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 1.44,
+        "ok": true,
+        "ms": 0.004977,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.65
+      },
+      {
+        "label": "rules:tile",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:restrict",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "restrict",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "7b80dad74e15",
+        "compile_s": 1.49,
+        "ok": true,
+        "ms": 0.005008,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.64,
+        "chain": [
+          "restrict"
+        ]
+      },
+      {
+        "label": "rules:acc-split",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "acc-split",
+        "why": "把一条浮点累加依赖链拆成四条，再合回去——链长决定流水线能排多深",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 1.58,
+        "ok": true,
+        "ms": 0.001247,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.57,
+        "chain": [
+          "acc-split"
+        ]
+      },
+      {
+        "label": "rules:unroll-4",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "unroll-4",
+        "why": "手写四路展开加尾循环，给编译器一个它自己不总是做的机会",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s += a[i+0] * b[i+0];\n            s += a[i+1] * b[i+1];\n            s += a[i+2] * b[i+2];\n            s += a[i+3] * b[i+3];\n        }\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "82cf94fe5f4a",
+        "compile_s": 1.61,
+        "ok": true,
+        "ms": 0.005019,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.63,
+        "chain": [
+          "unroll-4"
+        ]
+      },
+      {
+        "label": "rules:acc-split+unroll-4",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:acc-split+tile",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:restrict+tile",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:acc-split+restrict",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "acc-split+restrict",
+        "why": "把一条浮点累加依赖链拆成四条，再合回去——链长决定流水线能排多深；指针声明互不重叠（restrict），编译器才敢重排和向量化",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "f75c84807ad5",
+        "compile_s": 1.55,
+        "ok": true,
+        "ms": 0.001247,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.57,
+        "chain": [
+          "acc-split",
+          "restrict"
+        ]
+      },
+      {
+        "label": "rules:restrict+acc-split",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+acc-split",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化；把一条浮点累加依赖链拆成四条，再合回去——链长决定流水线能排多深",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "f75c84807ad5",
+        "compile_s": 1.54,
+        "ok": true,
+        "ms": 0.001248,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.56,
+        "chain": [
+          "restrict",
+          "acc-split"
+        ]
+      },
+      {
+        "label": "rules:restrict+unroll-4",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+unroll-4",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化；手写四路展开加尾循环，给编译器一个它自己不总是做的机会",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s += a[i+0] * b[i+0];\n            s += a[i+1] * b[i+1];\n            s += a[i+2] * b[i+2];\n            s += a[i+3] * b[i+3];\n        }\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "ad70c791e416",
+        "compile_s": 1.73,
+        "ok": true,
+        "ms": 0.005082,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.61,
+        "chain": [
+          "restrict",
+          "unroll-4"
+        ]
+      },
+      {
+        "label": "rules:acc-split+restrict+unroll-4",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:acc-split+restrict+tile",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:restrict+acc-split+unroll-4",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "rules:restrict+acc-split+tile",
+        "flags": [
+          "-O2"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "tile",
+        "source": "void kernel(const double *restrict a, const double *restrict b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n"
+      },
+      {
+        "label": "retune:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "acc-split",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 1.52,
+        "ok": true,
+        "ms": 0.008235,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 0.99
+      },
+      {
+        "label": "retune:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "acc-split",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 1.84,
+        "ok": true,
+        "ms": 0.001252,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.54
+      },
+      {
+        "label": "retune:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "acc-split",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 1.62,
+        "ok": true,
+        "ms": 0.001187,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.9
+      },
+      {
+        "label": "retune:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "acc-split",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 1.54,
+        "ok": true,
+        "ms": 0.000422,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 19.41
+      },
+      {
+        "label": "pgo",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno",
+          "-fprofile-use"
+        ],
+        "rule": "pgo",
+        "why": "先插桩跑一遍真实输入，再按 profile 重编译",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "ok": true,
+        "ms": 0.000421,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "stage": null,
+        "gflops": 19.46
+      },
+      {
+        "label": "wsl:naive",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 0.68,
+        "ok": true,
+        "ms": 0.005066,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.62
+      },
+      {
+        "label": "wsl:naive",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 0.68,
+        "ok": true,
+        "ms": 0.005066,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.62
+      },
+      {
+        "label": "wsl:naive-O3n",
+        "flags": [
+          "-O3",
+          "-march=native"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 0.63,
+        "ok": true,
+        "ms": 0.004965,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.65
+      },
+      {
+        "label": "wsl:naive-O3n",
+        "flags": [
+          "-O3",
+          "-march=native"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    for (int i = 0; i < n; i++) s += a[i] * b[i];\n    out[0] = s;\n}\n",
+        "sha1": "72233dbd8912",
+        "compile_s": 0.63,
+        "ok": true,
+        "ms": 0.004965,
+        "verify": "最大相对差 2.903e-15（容差 1e-09）",
+        "out": [
+          "1018.163720000003"
+        ],
+        "gflops": 1.65
+      },
+      {
+        "label": "wsl:winner",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno",
+          "-fprofile-use"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 0.75,
+        "ok": true,
+        "ms": 0.001206,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.79
+      },
+      {
+        "label": "wsl:winner",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno",
+          "-fprofile-use"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const double *a, const double *b, double *out, int n) {\n    double s = 0.0;\n    {\n        double s0 = 0, s1 = 0, s2 = 0, s3 = 0;\n        int i = 0;\n        for (; i + 4 <= n; i += 4) {\n            s0 += a[i+0] * b[i+0];\n            s1 += a[i+1] * b[i+1];\n            s2 += a[i+2] * b[i+2];\n            s3 += a[i+3] * b[i+3];\n        }\n        s = s0 + s1 + s2 + s3;\n        for (; i < n; i++) s += a[i] * b[i];\n    }\n    out[0] = s;\n}\n",
+        "sha1": "294dbb6ee5cd",
+        "compile_s": 0.75,
+        "ok": true,
+        "ms": 0.001206,
+        "verify": "最大相对差 0.000e+00（容差 1e-09）",
+        "out": [
+          "1018.16372"
+        ],
+        "gflops": 6.79
+      }
+    ],
+    "ai": {
+      "ok": true,
+      "model": "DeepSeek-V4.1-Flash",
+      "candidates": [],
+      "seconds": 15.6,
+      "empty_reply": false,
+      "raw": "[{\"rule\":\"restrict 指针 + 8 累加器拆分依赖链\",\"why\":\"点积的朴素循环是单一加法依赖链，受 FMA 延迟限制；用 8 个独立累加器填满流水线，并让 __restrict 允许编译器向量化且无需运行时重叠检查。\",\"source\":\"void kernel(const double *a, const double *b, double *out, int n) {\\n    const double *__"
+    },
+    "seconds": 50.7,
+    "gcc": "gcc"
+  }
+]

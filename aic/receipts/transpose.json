@@ -1,0 +1,540 @@
+[
+  {
+    "problem": "transpose",
+    "name": "1024 方阵转置",
+    "why": "纯访存：不做源码改写时，每写一个元素都要换一次缓存行；分块之后同一个块在缓存里被用完。",
+    "unit": "GB/s",
+    "n": 1024,
+    "reps": 8,
+    "tol": 1e-06,
+    "baseline": {
+      "label": "baseline -O0",
+      "ms": 6.176187,
+      "gflops": 0.0
+    },
+    "best": {
+      "label": "retune:O3",
+      "ms": 0.838,
+      "gflops": 0.0,
+      "flags": [
+        "-O3"
+      ],
+      "rule": "tile+restrict",
+      "why": "同一份改写，换编译选项重测",
+      "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+    },
+    "speedup": 7.37,
+    "source_changed": true,
+    "searched": {
+      "stages": 6,
+      "beam": 2,
+      "max_rules": 3,
+      "evaluations": 27,
+      "toolchains": [
+        "gcc",
+        "wsl-gcc13.3.0"
+      ],
+      "cross": {
+        "wsl:naive": 12.179232,
+        "wsl:naive-O3n": 12.853813,
+        "wsl:winner": 1.820583
+      }
+    },
+    "attempts": [
+      {
+        "label": "baseline -O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": null,
+        "why": null,
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.35,
+        "ok": true,
+        "ms": 6.176187,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "flags:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.34,
+        "ok": true,
+        "ms": 6.279213,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "flags:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.62,
+        "ok": true,
+        "ms": 11.096287,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "flags:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.6,
+        "ok": true,
+        "ms": 10.918113,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "flags:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "flags",
+        "why": "只换编译选项，不动源码",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.71,
+        "ok": true,
+        "ms": 9.048675,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "rules:acc-split",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n"
+      },
+      {
+        "label": "rules:unroll-4",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n"
+      },
+      {
+        "label": "rules:restrict",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "restrict",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "21c0236fb3f9",
+        "compile_s": 1.47,
+        "ok": true,
+        "ms": 6.181888,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0,
+        "chain": [
+          "restrict"
+        ]
+      },
+      {
+        "label": "rules:tile",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "tile",
+        "why": "转置分 32x32 块 + 块内 4x4 寄存器块：16 次散写变成 4 次连续写",
+        "source": "void kernel(const float *in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "d1ca090e1d5b",
+        "compile_s": 1.55,
+        "ok": true,
+        "ms": 4.162375,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0,
+        "chain": [
+          "tile"
+        ]
+      },
+      {
+        "label": "rules:tile+acc-split",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+      },
+      {
+        "label": "rules:tile+unroll-4",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const float *in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+      },
+      {
+        "label": "rules:restrict+acc-split",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n"
+      },
+      {
+        "label": "rules:restrict+unroll-4",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n"
+      },
+      {
+        "label": "rules:tile+restrict",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "tile+restrict",
+        "why": "转置分 32x32 块 + 块内 4x4 寄存器块：16 次散写变成 4 次连续写；指针声明互不重叠（restrict），编译器才敢重排和向量化",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 1.45,
+        "ok": true,
+        "ms": 3.290013,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0,
+        "chain": [
+          "tile",
+          "restrict"
+        ]
+      },
+      {
+        "label": "rules:restrict+tile",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "restrict+tile",
+        "why": "指针声明互不重叠（restrict），编译器才敢重排和向量化；转置分 32x32 块 + 块内 4x4 寄存器块：16 次散写变成 4 次连续写",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 1.34,
+        "ok": true,
+        "ms": 3.831,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0,
+        "chain": [
+          "restrict",
+          "tile"
+        ]
+      },
+      {
+        "label": "rules:tile+restrict+acc-split",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+      },
+      {
+        "label": "rules:tile+restrict+unroll-4",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+      },
+      {
+        "label": "rules:restrict+tile+acc-split",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "acc-split",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+      },
+      {
+        "label": "rules:restrict+tile+unroll-4",
+        "flags": [
+          "-O0"
+        ],
+        "ok": false,
+        "stage": "inapplicable",
+        "error": "规则形状不匹配，跳过（不是失败，是不适用）",
+        "rule": "unroll-4",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n"
+      },
+      {
+        "label": "retune:O0",
+        "flags": [
+          "-O0"
+        ],
+        "cc": "gcc",
+        "rule": "tile+restrict",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 1.46,
+        "ok": true,
+        "ms": 3.173237,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "retune:O2",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "gcc",
+        "rule": "tile+restrict",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 1.72,
+        "ok": true,
+        "ms": 2.002225,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "retune:O3",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "gcc",
+        "rule": "tile+restrict",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 1.71,
+        "ok": true,
+        "ms": 0.838,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "retune:O3+native+unroll",
+        "flags": [
+          "-O3",
+          "-march=native",
+          "-funroll-loops",
+          "-fno-math-errno"
+        ],
+        "cc": "gcc",
+        "rule": "tile+restrict",
+        "why": "同一份改写，换编译选项重测",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 1.77,
+        "ok": true,
+        "ms": 1.297475,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "pgo",
+        "flags": [
+          "-O3",
+          "-fprofile-use"
+        ],
+        "rule": "pgo",
+        "why": "先插桩跑一遍真实输入，再按 profile 重编译",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "ok": true,
+        "ms": 1.221975,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "stage": null,
+        "gflops": 0.0
+      },
+      {
+        "label": "wsl:naive",
+        "flags": [
+          "-O2"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.18,
+        "ok": true,
+        "ms": 12.179232,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "wsl:naive-O3n",
+        "flags": [
+          "-O3",
+          "-march=native"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const float *in, float *out, int n) {\n    for (int i = 0; i < N; i++) {\n        for (int j = 0; j < N; j++) {\n            out[j * N + i] = in[i * N + j];\n        }\n    }\n}\n",
+        "sha1": "f38d029e90f1",
+        "compile_s": 1.2,
+        "ok": true,
+        "ms": 12.853813,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      },
+      {
+        "label": "wsl:winner",
+        "flags": [
+          "-O3"
+        ],
+        "cc": "wsl-gcc",
+        "rule": "crosstoolchain",
+        "why": "换成 WSL 里的 gcc 13，源码不变",
+        "source": "void kernel(const float *restrict in, float *out, int n) {\n    const int B = 32;\n    for (int ii = 0; ii < N; ii += B)\n      for (int jj = 0; jj < N; jj += B)\n        for (int i = ii; i < ii + B && i + 3 < N; i += 4)\n          for (int j = jj; j < jj + B && j + 3 < N; j += 4) {\n            float r00 = in[(i+0)*N+j+0], r01 = in[(i+0)*N+j+1], r02 = in[(i+0)*N+j+2], r03 = in[(i+0)*N+j+3];\n            float r10 = in[(i+1)*N+j+0], r11 = in[(i+1)*N+j+1], r12 = in[(i+1)*N+j+2], r13 = in[(i+1)*N+j+3];\n            float r20 = in[(i+2)*N+j+0], r21 = in[(i+2)*N+j+1], r22 = in[(i+2)*N+j+2], r23 = in[(i+2)*N+j+3];\n            float r30 = in[(i+3)*N+j+0], r31 = in[(i+3)*N+j+1], r32 = in[(i+3)*N+j+2], r33 = in[(i+3)*N+j+3];\n            out[(j+0)*N+i+0]=r00; out[(j+0)*N+i+1]=r10; out[(j+0)*N+i+2]=r20; out[(j+0)*N+i+3]=r30;\n            out[(j+1)*N+i+0]=r01; out[(j+1)*N+i+1]=r11; out[(j+1)*N+i+2]=r21; out[(j+1)*N+i+3]=r31;\n            out[(j+2)*N+i+0]=r02; out[(j+2)*N+i+1]=r12; out[(j+2)*N+i+2]=r22; out[(j+2)*N+i+3]=r32;\n            out[(j+3)*N+i+0]=r03; out[(j+3)*N+i+1]=r13; out[(j+3)*N+i+2]=r23; out[(j+3)*N+i+3]=r33;\n          }\n    /* 尾巴：同样的访问顺序，一次一个元素 */\n    for (int i = (N / 4) * 4; i < N; i++)\n        for (int j = 0; j < N; j++)\n            out[j * N + i] = in[i * N + j];\n}\n",
+        "sha1": "b702438859c4",
+        "compile_s": 0.91,
+        "ok": true,
+        "ms": 1.820583,
+        "verify": "最大相对差 1.626e-08（容差 1e-06）",
+        "out": [
+          "0 0",
+          "1 0.430999994",
+          "2 0.61500001"
+        ],
+        "gflops": 0.0
+      }
+    ],
+    "ai": {
+      "skipped": true,
+      "why": "未启用",
+      "candidates": []
+    },
+    "seconds": 33.1,
+    "gcc": "gcc"
+  }
+]
